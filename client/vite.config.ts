@@ -4,7 +4,9 @@ import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig(({ command, mode }) => {
   // a production build that does not know the API address would call /api on its own host and fail
-  if (command === 'build' && !loadEnv(mode, process.cwd(), 'VITE_').VITE_API_URL) {
+  // loadEnv reads the .env files and the host's variables; '.' is the folder the build runs from
+  const env = loadEnv(mode, '.', '')
+  if (command === 'build' && !env.VITE_API_URL) {
     console.warn('\nWarning: VITE_API_URL is not set. The built app will call /api on its own address. Set it to the API URL where the client is built.\n')
   }
   return {
@@ -13,7 +15,7 @@ export default defineConfig(({ command, mode }) => {
     server: {
       proxy: {
         '/api': {
-          target: process.env.API_TARGET ?? 'http://localhost:5000',
+          target: env.API_TARGET || 'http://localhost:5000',
           rewrite: (path) => path.replace(/^\/api/, ''),
         },
       },
