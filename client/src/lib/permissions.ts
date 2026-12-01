@@ -45,19 +45,19 @@ export const NAV: Record<Role, NavItem[]> = {
   buyer: [
     n('Inbox', '/inbox', 'Invoices'),
     n('Payables', '/payables', 'Invoices'),
-    n('Repayments', '/p/repayments', 'Invoices'),
+    n('Repayments', '/repayment-history', 'Invoices'),
     n('Disputes', '/disputes', 'Invoices'),
   ],
   analyst: [
     n('Queue', '/queue', 'Approvals'),
     n('KYC checks', '/kyc-checks', 'Approvals'),
-    n('Decisions', '/p/decisions', 'Approvals'),
+    n('Decisions', '/decisions', 'Approvals'),
   ],
   approver: [
     n('Queue', '/review', 'Approvals'),
-    n('Approved', '/p/approved', 'Approvals'),
-    n('Rejected', '/p/rejected', 'Approvals'),
-    n('Limits', '/p/limits', 'Approvals'),
+    n('Approved', '/approved', 'Approvals'),
+    n('Rejected', '/rejected', 'Approvals'),
+    n('Limits', '/limits', 'Approvals'),
   ],
   finance: [
     n('Disbursements', '/disbursements', 'Disbursement'),
@@ -68,15 +68,15 @@ export const NAV: Record<Role, NavItem[]> = {
     n('Exceptions', '/exceptions', 'Exceptions'),
     n('Payout monitor', '/payout-monitor', 'Disbursement'),
     n('Reconciliation', '/reconciliation', 'Reconciliation'),
-    n('Master data', '/p/master-data', 'Invoices'),
+    n('Master data', '/master-data', 'Invoices'),
   ],
   accounts: [
     n('Trial balance', '/trial-balance', 'Trial balance / close'),
     n('Ledger', '/ledger', 'Ledger'),
     n('Accruals', '/accruals', 'Trial balance / close'),
-    n('Settlements', '/p/settlements', 'Disbursement'),
+    n('Settlements', '/settlements', 'Disbursement'),
     n('Period close', '/period-close', 'Trial balance / close'),
-    n('Tax & GST', '/p/tax-gst', 'Ledger'),
+    n('Tax & GST', '/tax-gst', 'Ledger'),
   ],
   collections: [
     n('Ageing', '/ageing', 'Collections'),
@@ -86,7 +86,7 @@ export const NAV: Record<Role, NavItem[]> = {
   risk: [
     n('Rule sets', '/rules', 'Rule engine'),
     n('Pricing grids', '/pricing', 'Rule engine'),
-    n('Limits', '/p/limits', 'Financing'),
+    n('Limits', '/limits', 'Financing'),
   ],
   admin: [
     n('Overview', '/overview', 'Dashboard'),
@@ -94,7 +94,7 @@ export const NAV: Record<Role, NavItem[]> = {
     n('Access map', '/access', 'Users and roles'),
     n('Programs', '/programs', 'Dashboard'),
     n('Audit log', '/audit', 'Audit log'),
-    n('Settings', '/p/settings', 'Dashboard'),
+    n('Settings', '/settings', 'Dashboard'),
   ],
 }
 

@@ -19,11 +19,11 @@ const CONTRACT: Record<string, string[]> = {
     "audit:read", "disbursement:authorise", "disbursement:initiate", "disbursement:read",
     "invoice:read", "ledger:read", "reconciliation:read", "repayment:record",
   ],
-  OPERATIONS: ["audit:read", "disbursement:read", "exception:resolve", "invoice:read", "ledger:read", "reconciliation:read", "reconciliation:upload"],
+  OPERATIONS: ["audit:read", "disbursement:read", "exception:resolve", "invoice:read", "ledger:read", "masterdata:read", "reconciliation:read", "reconciliation:upload"],
   ACCOUNTS: ["disbursement:read", "journal:post", "ledger:read", "period:close", "reconciliation:read"],
   COLLECTIONS: ["audit:read", "collections:read", "collections:write", "invoice:read", "ledger:read", "repayment:record"],
   RISK_ADMIN: ["audit:read", "portfolio:read", "program:manage", "rule:propose", "rule:publish"],
-  ADMIN: ["audit:read", "disbursement:read", "invoice:read", "ledger:read", "portfolio:read", "program:manage", "reconciliation:read", "user:manage"],
+  ADMIN: ["audit:read", "disbursement:read", "invoice:read", "ledger:read", "masterdata:read", "portfolio:read", "program:manage", "reconciliation:read", "user:manage"],
 };
 
 describe("access contract", () => {

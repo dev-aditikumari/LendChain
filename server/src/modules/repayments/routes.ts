@@ -1,7 +1,7 @@
 import { Router } from "express";
 import mongoose from "mongoose";
 import { z } from "zod";
-import { Invoice, Repayment } from "../../models";
+import { Entity, Invoice, Repayment } from "../../models";
 import { authenticate, check } from "../../middleware/auth";
 import { badRequest, forbidden, notFound } from "../../shared/errors";
 import { move } from "../invoices/service";
@@ -11,6 +11,7 @@ import { releaseLimit } from "../programs/limit";
 import { releaseUnearned } from "../ledger/accruals";
 import { interestFor } from "../../shared/money";
 import { audit } from "../../shared/audit";
+import { invoiceScope } from "../rbac/policy";
 
 export const repaymentRouter = Router();
 repaymentRouter.use(authenticate);
@@ -29,6 +30,22 @@ export async function duesFor(inv: any, session?: mongoose.ClientSession) {
     principal: Math.max(0, inv.financedAmount - sum("principal")),
   };
 }
+
+// repayments on the invoices this person is allowed to see, newest first
+repaymentRouter.get("/", async (req, res) => {
+  check(req, "invoice:read", {});
+  const invoices = await Invoice.find(invoiceScope(req.actor)).select("number buyerId supplierId").lean();
+  const byId = new Map(invoices.map((i) => [String(i._id), i]));
+  const rows = await Repayment.find({ invoiceId: { $in: [...byId.keys()] } }).sort({ createdAt: -1 }).limit(200).populate("recordedBy", "name").lean();
+  const names = new Map((await Entity.find({ _id: { $in: invoices.map((i) => i.buyerId) } }).select("legalName").lean()).map((e) => [String(e._id), e.legalName]));
+  res.json(rows.map((r: any) => {
+    const inv = byId.get(String(r.invoiceId));
+    return {
+      id: r._id, invoiceId: r.invoiceId, number: inv?.number, buyer: names.get(String(inv?.buyerId)) ?? "-",
+      amount: r.amount, utr: r.utr, allocation: r.allocation, by: r.recordedBy?.name ?? "system", at: r.createdAt,
+    };
+  }));
+});
 
 repaymentRouter.get("/dues/:invoiceId", async (req, res) => {
   const inv = await Invoice.findById(req.params.invoiceId);

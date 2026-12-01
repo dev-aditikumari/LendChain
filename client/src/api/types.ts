@@ -326,3 +326,103 @@ export interface Overview {
   topPrograms: { id: string; buyer: string; supplier: string; sanctioned: number; used: number }[]
   funnel: { label: string; value: number }[]
 }
+
+export interface RepaymentRow {
+  id: string
+  invoiceId: string
+  number?: string
+  buyer: string
+  amount: number
+  utr: string
+  allocation?: { principal?: number; penal?: number; interest?: number; fees?: number }
+  by: string
+  at: string
+}
+
+export interface DecisionRow {
+  id: string
+  number: string
+  supplier?: string
+  buyer?: string
+  amount: number
+  financedAmount?: number
+  status: string
+  recommendation?: 'APPROVE' | 'REJECT'
+  recommendedBy?: string
+  remarks?: string
+  decidedAt?: string
+  rate?: number
+  ruleSetVersion?: number
+}
+
+export interface ApproverLimit {
+  approvalLimit: number | null
+  waiting: number
+  above: { id: string; number: string; amount: number }[]
+}
+
+export interface MasterEntity {
+  id: string
+  kind: 'SUPPLIER' | 'BUYER'
+  legalName: string
+  rating: string
+  kycStatus: 'PENDING' | 'UNDER_REVIEW' | 'VERIFIED' | 'REJECTED'
+  kycRemarks?: string
+  gstin: string
+  pan: string
+  bankAccount: string | null
+  contactName: string | null
+  contactEmail: string | null
+  vintageMonths: number
+  programs: number
+  invoices: number
+}
+
+export interface SettlementRow {
+  id: string
+  kind: 'PAYOUT' | 'REPAYMENT'
+  date: string
+  invoiceId?: string
+  number?: string
+  reference?: string
+  amount: number
+  matchedOn: string | null
+}
+
+export interface Settlements {
+  rows: SettlementRow[]
+  summary: { total: number; matched: number; waiting: number; waitingAmount: number }
+}
+
+export interface TaxMonth {
+  month: string
+  invoices: number
+  invoiceAmount: number
+  invoiceGst: number
+  fees: number
+  interest: number
+  gstOnFees: number
+}
+
+export interface TaxSummary {
+  gstRatePercent: number
+  rows: TaxMonth[]
+  totals: { fees: number; gstOnFees: number; invoiceGst: number; interest: number }
+}
+
+export interface SystemStatus {
+  environment: string
+  node: string
+  uptimeSeconds: number
+  database: string
+  demoDataOnFirstStart: boolean
+  loginAttemptsBeforeBlock: number
+  loginBlockMinutes: number
+  users: number
+  activeUsers: number
+  invoices: number
+  overdueInvoices: number
+  openExceptions: number
+  lastOverdueCheck: { at: string; moved: number } | null
+  lastAccrual: { date: string; count: number } | null
+}

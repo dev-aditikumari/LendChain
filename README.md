@@ -41,7 +41,7 @@ There are ten kinds of people, and each one can only press their own buttons.
 
 1. Open the website. The sign-in page lists every demo login. Click a role and the email and password fill in by themselves.
 2. Press **Sign in**.
-3. Try **Collections** to see late bills, or **Admin** to see the whole picture and the list of people.
+3. Try **Collections** to see late bills, **Approver** to see what is waiting for a decision, or **Admin** to see the whole picture and the list of people.
 
 The password for every demo account is shown on the sign-in page. There is no real money in this project. The bank is pretend.
 
@@ -103,6 +103,16 @@ Taken from the running app with the demo data. Each screen is shown for the role
 ![Follow-ups](docs/screenshots/23-follow-ups.jpg)
 ![Portfolio overview](docs/screenshots/24-portfolio-overview.jpg)
 ![Users and roles](docs/screenshots/25-users-and-roles.jpg)
+
+**Limits, master data and reports.** Approvers see their own limit and which invoices sit above it, and Risk Admins can change a program's limit (never below what is already lent). Operations sees the supplier and buyer records with PAN and bank numbers masked. Accounts sees which payouts and repayments are still waiting for a bank statement, and fees with the GST on them by month. Admins see how the platform is running and can run the overdue check by hand.
+
+![Limits](docs/screenshots/30-limits.jpg)
+![Master data](docs/screenshots/31-master-data.jpg)
+![Settlements](docs/screenshots/32-settlements.jpg)
+![Tax and GST](docs/screenshots/33-tax-gst.jpg)
+![Settings](docs/screenshots/34-settings.jpg)
+![Repayment history](docs/screenshots/35-repayment-history.jpg)
+![Approved](docs/screenshots/36-approved.jpg)
 
 **Audit log and access map.**
 
@@ -276,6 +286,11 @@ npm run e2e
 - Notifications are the invoice events a person is allowed to see. The bell counts events by other people since the person last opened the page.
 - Changing a user's role, deactivating them or resetting their password also ends their current sessions. Nobody can change their own role or deactivate themselves.
 - The portfolio overview (outstanding, disbursed this month, overdue rate, yield, six-month chart, status mix, largest programs and funnel) is calculated from invoices, payouts and programs when the page loads.
+- Every menu item opens a working screen. The demo data has an invoice at each stage (submitted, disputed, confirmed, waiting for the analyst, waiting for the approver, approved, queued for payout, rejected), so each role has something in its queue on first sign-in.
+- A program limit can be changed by a Risk Admin, but not below what is already outstanding. The check is part of the same database update, so a payout reserved at the same moment cannot slip past it. Each change is audited with the old and new values.
+- Settlements join payouts and repayments to bank statement lines through the ledger transaction id, so a line only counts as matched once reconciliation has matched it.
+- GST on fees is worked out from the fees in each payout at 18% when the Tax & GST screen loads. It is a report, not a journal: nothing is posted to the ledger for it.
+- The overdue check can be run from Settings. It is the same job that moves paid-out invoices past their due date to overdue.
 - The rule engine is a pure module. Rules live in the database as JSON and are versioned; every evaluation stores the rule set version, the facts and the full trace.
 - Program limits are reserved with a single conditional update so parallel requests cannot go over the limit.
 - Disbursement, ledger posting and the status change run in one MongoDB transaction.

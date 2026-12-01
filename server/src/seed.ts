@@ -22,7 +22,7 @@ export async function seedDemo(password: string) {
     { kind: "BUYER", legalName: "Lotus Textiles Pvt Ltd", pan: "AAACL1234D", gstin: "24AAACL1234D1Z5", rating: "BBB", kycStatus: "VERIFIED", contactName: "Sameer Shah", contactEmail: "accounts@lotustextiles.example" },
     { kind: "BUYER", legalName: "Deccan Packaging Ltd", pan: "AAACD1234E", gstin: "36AAACD1234E1Z5", rating: "BB", kycStatus: "VERIFIED", contactName: "Neha Gupta", contactEmail: "finance@deccanpackaging.example" },
   ]);
-  for (const b of lateBuyers) await Program.create({ supplierId: suppliers[0]._id, buyerId: b._id, sanctioned: 4000000 * 100 });
+  for (const b of lateBuyers) await Program.create({ supplierId: suppliers[0]._id, buyerId: b._id, sanctioned: 6000000 * 100 });
 
   const people: [string, string, object][] = [
     ["supplier@lendchain.test", "SUPPLIER", { entityId: suppliers[0]._id }],
@@ -46,6 +46,7 @@ export async function seedDemo(password: string) {
   const rs = await publishedRuleSet();
   await seedHistory(suppliers[0], buyer, rs);
   await seedOverdue(suppliers[0], lateBuyers, rs);
+  await seedPipeline(suppliers, buyer, rs);
 }
 
 const at = (monthsAgo: number, day: number) => {
@@ -69,7 +70,7 @@ async function seedHistory(supplier: any, buyer: any, rs: any) {
     const facts = { invoiceAmount: amount, tenureDays: days, buyerRating: "AA", supplierVintageMonths: 30, disputeCount: 0, concentrationPercent: 10, gstFiled: true };
     const result = evaluate(rs.rules, rs.pricing, facts);
     const inv = await Invoice.create({
-      number: sp.number, supplierId: supplier._id, buyerId: buyer._id, programId: program!._id, amount,
+      number: sp.number, supplierId: supplier._id, buyerId: buyer._id, programId: program!._id, amount, gst: Math.round(amount * 0.18),
       issueDate: sp.issued, dueDate: sp.due, status: "REPAID", createdBy: users.supplier, recommendedBy: users.analyst,
       approvedBy: users.approver, advancePercent: 80, tenureDays: days, financedAmount: advance, disbursedAt: sp.disbursed,
     });
@@ -132,7 +133,7 @@ async function seedOverdue(supplier: any, buyers: any[], rs: any) {
     const result = evaluate(rs.rules, rs.pricing, facts);
     const program = await Program.findOne({ supplierId: supplier._id, buyerId: sp.buyer._id });
     const inv = await Invoice.create({
-      number: sp.number, supplierId: supplier._id, buyerId: sp.buyer._id, programId: program!._id, amount,
+      number: sp.number, supplierId: supplier._id, buyerId: sp.buyer._id, programId: program!._id, amount, gst: Math.round(amount * 0.18),
       issueDate: issued, dueDate: due, status: live ? "DISBURSED" : "OVERDUE", createdBy: users.supplier, recommendedBy: users.analyst,
       approvedBy: users.approver, advancePercent: 80, tenureDays: days, financedAmount: advance, disbursedAt: disbursed,
     });
@@ -165,4 +166,55 @@ async function seedOverdue(supplier: any, buyers: any[], rs: any) {
     { invoiceId: made["INV-1930"]._id, channel: "EMAIL", note: "Sent the second reminder with the statement attached.", status: "DONE", doneAt: daysAgo(10), by: users.collections, createdAt: daysAgo(10) },
     { invoiceId: made["INV-1884"]._id, channel: "VISIT", note: "Visited the plant. Buyer disputes the delivery quantity; asked them to put it in writing.", nextOn: daysAgo(-2), status: "OPEN", by: users.collections, createdAt: daysAgo(6) },
   ]);
+}
+
+// one invoice at each stage of the flow, so every role has something in its queue on first sign-in
+async function seedPipeline(suppliers: any[], buyer: any, rs: any) {
+  const users = Object.fromEntries((await User.find().lean()).map((u: any) => [u.email.split("@")[0], u._id]));
+  type Step = [string, any, string?];
+  const specs: { number: string; supplier: any; rupees: number; days: number; steps: Step[]; set?: object; evaluated?: boolean; payout?: boolean }[] = [
+    { number: "INV-3001", supplier: suppliers[0], rupees: 240000, days: 50, steps: [["SUBMITTED", users.supplier]] },
+    { number: "INV-3002", supplier: suppliers[1], rupees: 90000, days: 40, steps: [["SUBMITTED", users.supplier2], ["DISPUTED", users.buyer, "Quantity delivered was lower than invoiced."]], set: { disputeReason: "Quantity delivered was lower than invoiced." } },
+    { number: "INV-3003", supplier: suppliers[0], rupees: 310000, days: 55, steps: [["SUBMITTED", users.supplier], ["BUYER_CONFIRMED", users.buyer]] },
+    { number: "INV-3004", supplier: suppliers[0], rupees: 420000, days: 60, evaluated: true, steps: [["SUBMITTED", users.supplier], ["BUYER_CONFIRMED", users.buyer], ["FINANCING_REQUESTED", users.supplier], ["ENGINE_EVALUATED", users.supplier]] },
+    { number: "INV-3005", supplier: suppliers[0], rupees: 650000, days: 60, evaluated: true, set: { recommendedBy: users.analyst, recommendation: "APPROVE" }, steps: [["SUBMITTED", users.supplier], ["BUYER_CONFIRMED", users.buyer], ["FINANCING_REQUESTED", users.supplier], ["ENGINE_EVALUATED", users.supplier]] },
+    { number: "INV-3006", supplier: suppliers[0], rupees: 380000, days: 45, evaluated: true, set: { recommendedBy: users.analyst, recommendation: "APPROVE", approvedBy: users.approver }, steps: [["SUBMITTED", users.supplier], ["BUYER_CONFIRMED", users.buyer], ["FINANCING_REQUESTED", users.supplier], ["ENGINE_EVALUATED", users.supplier], ["APPROVED", users.approver, "Approved at the engine rate."]] },
+    { number: "INV-3007", supplier: suppliers[0], rupees: 275000, days: 45, evaluated: true, payout: true, set: { recommendedBy: users.analyst, recommendation: "APPROVE", approvedBy: users.approver }, steps: [["SUBMITTED", users.supplier], ["BUYER_CONFIRMED", users.buyer], ["FINANCING_REQUESTED", users.supplier], ["ENGINE_EVALUATED", users.supplier], ["APPROVED", users.approver, "Approved at the engine rate."]] },
+    { number: "INV-3008", supplier: suppliers[1], rupees: 185000, days: 45, evaluated: true, payout: true, set: { recommendedBy: users.analyst, recommendation: "APPROVE", approvedBy: users.approver }, steps: [["SUBMITTED", users.supplier2], ["BUYER_CONFIRMED", users.buyer], ["FINANCING_REQUESTED", users.supplier2], ["ENGINE_EVALUATED", users.supplier2], ["APPROVED", users.approver, "Approved at the engine rate."]] },
+    { number: "INV-3009", supplier: suppliers[0], rupees: 150000, days: 30, evaluated: true, set: { recommendedBy: users.analyst, recommendation: "REJECT" }, steps: [["SUBMITTED", users.supplier], ["BUYER_CONFIRMED", users.buyer], ["FINANCING_REQUESTED", users.supplier], ["ENGINE_EVALUATED", users.supplier], ["REJECTED", users.approver, "Supplier history is too short for this tenure."]] },
+  ];
+  for (const sp of specs) {
+    const amount = sp.rupees * 100;
+    const issued = daysAgo(3);
+    const program = await Program.findOne({ supplierId: sp.supplier._id, buyerId: buyer._id });
+    const last = sp.steps[sp.steps.length - 1][0];
+    const base: any = {
+      number: sp.number, supplierId: sp.supplier._id, buyerId: buyer._id, programId: program!._id, amount, gst: Math.round(amount * 0.18),
+      issueDate: issued, dueDate: new Date(Date.now() + sp.days * 86400000), status: last, createdBy: sp.supplier._id === suppliers[0]._id ? users.supplier : users.supplier2, ...sp.set,
+    };
+    if (sp.evaluated) {
+      const facts = { invoiceAmount: amount, tenureDays: sp.days, buyerRating: "AA", supplierVintageMonths: sp.supplier.vintageMonths, disputeCount: 0, concentrationPercent: 10, gstFiled: true };
+      const result = evaluate(rs.rules, rs.pricing, facts);
+      base.advancePercent = result.advancePercent;
+      base.tenureDays = sp.days;
+      base.financedAmount = Math.round((amount * result.advancePercent) / 100);
+      const inv = await Invoice.create(base);
+      await RuleEvaluation.create({ invoiceId: inv._id, ruleSetVersion: rs.version, facts, result });
+      // an invoice the approver rejected gives its limit back
+      if (last !== "REJECTED") await Program.updateOne({ _id: program!._id }, { $inc: { outstanding: base.financedAmount } });
+      await trail(inv._id, sp.steps, issued);
+      if (sp.payout) await Disbursement.create({ invoiceId: inv._id, amount: base.financedAmount, status: "PENDING_AUTH", initiatedBy: users.finance });
+    } else {
+      const inv = await Invoice.create(base);
+      await trail(inv._id, sp.steps, issued);
+    }
+  }
+}
+
+async function trail(invoiceId: any, steps: [string, any, string?][], when: Date) {
+  let from = "DRAFT";
+  for (const [to, actor, note] of steps) {
+    await InvoiceEvent.create({ invoiceId, from, to, actor, note, createdAt: when });
+    from = to;
+  }
 }

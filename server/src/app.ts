@@ -17,6 +17,7 @@ import { ledgerRouter } from "./modules/ledger/routes";
 import { operationsRouter } from "./modules/operations/routes";
 import { webhookRouter } from "./modules/operations/webhooks";
 import { collectionsRouter } from "./modules/collections/routes";
+import { reportsRouter } from "./modules/reports/routes";
 import { portfolioRouter } from "./modules/portfolio/routes";
 import { adminRouter } from "./modules/admin/routes";
 
@@ -85,6 +86,7 @@ export function createApp(options: AppOptions = {}) {
   app.use("/", operationsRouter);
   app.use("/", collectionsRouter);
   app.use("/", portfolioRouter);
+  app.use("/", reportsRouter);
   app.use("/", adminRouter);
 
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {

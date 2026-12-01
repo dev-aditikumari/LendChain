@@ -1,5 +1,6 @@
 const inrFmt = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 })
-const moneyFmt = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
+const moneyWhole = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 })
+const moneyExact = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 export function inr(n: number): string {
   return (n < 0 ? '-₹' : '₹') + inrFmt.format(Math.abs(n))
@@ -15,7 +16,9 @@ export function inrShort(n: number): string {
 // the API keeps money as whole paise
 export function money(paise: number | undefined | null): string {
   const p = paise ?? 0
-  return (p < 0 ? '-₹' : '₹') + moneyFmt.format(Math.abs(p) / 100)
+  // whole rupees stay plain; anything with paise always shows both digits
+  const fmt = p % 100 === 0 ? moneyWhole : moneyExact
+  return (p < 0 ? '-₹' : '₹') + fmt.format(Math.abs(p) / 100)
 }
 
 export const toPaise = (rupees: number) => Math.round(rupees * 100)

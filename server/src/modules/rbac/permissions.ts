@@ -8,7 +8,7 @@ export type Permission =
   | "financing:request" | "credit:review" | "invoice:approve"
   | "disbursement:initiate" | "disbursement:authorise" | "disbursement:read"
   | "repayment:create" | "repayment:record"
-  | "collections:read" | "collections:write" | "portfolio:read" | "rule:propose" | "rule:publish" | "program:manage"
+  | "collections:read" | "collections:write" | "portfolio:read" | "masterdata:read" | "rule:propose" | "rule:publish" | "program:manage"
   | "entity:verify" | "user:manage" | "audit:read" | "ledger:read"
   | "reconciliation:read" | "reconciliation:upload" | "exception:resolve" | "journal:post" | "period:close";
 
@@ -28,13 +28,13 @@ export const rolePermissions: Record<Role, Permission[]> = {
   ],
   OPERATIONS: [
     "invoice:read", "exception:resolve", "disbursement:read", "ledger:read",
-    "reconciliation:read", "reconciliation:upload", "audit:read",
+    "reconciliation:read", "reconciliation:upload", "audit:read", "masterdata:read",
   ],
   ACCOUNTS: ["ledger:read", "disbursement:read", "reconciliation:read", "journal:post", "period:close"],
   COLLECTIONS: ["invoice:read", "collections:read", "collections:write", "repayment:record", "ledger:read", "audit:read"],
   RISK_ADMIN: ["rule:propose", "rule:publish", "program:manage", "audit:read", "portfolio:read"],
   ADMIN: [
     "user:manage", "audit:read", "ledger:read", "program:manage", "invoice:read",
-    "disbursement:read", "reconciliation:read", "portfolio:read",
+    "disbursement:read", "reconciliation:read", "portfolio:read", "masterdata:read",
   ],
 };

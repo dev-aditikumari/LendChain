@@ -1,7 +1,10 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
-import { Entity, Program, User, AuditLog, Invoice, InvoiceEvent } from "../../models";
+import mongoose from "mongoose";
+import { Entity, Program, User, AuditLog, Invoice, InvoiceEvent, ExceptionItem, AccrualRun } from "../../models";
+import { config } from "../../config";
+import { markOverdue } from "../repayments/overdue";
 import { authenticate, check } from "../../middleware/auth";
 import { badRequest, conflict, notFound } from "../../shared/errors";
 import { audit } from "../../shared/audit";
@@ -140,6 +143,27 @@ adminRouter.get("/programs/:id/limit", async (req, res) => {
   res.json({ sanctioned: p.sanctioned, outstanding: p.outstanding, available: p.sanctioned - p.outstanding });
 });
 
+// risk can move a limit up or down, but never below what is already lent against it
+adminRouter.patch("/programs/:id", async (req, res) => {
+  check(req, "program:manage", {});
+  const body = z.object({
+    sanctioned: z.number().int().positive().optional(),
+    maxTenureDays: z.number().int().min(1).max(365).optional(),
+    baseRate: z.number().min(0).max(60).optional(),
+  }).parse(req.body);
+  if (Object.keys(body).length === 0) throw badRequest("Nothing to change");
+  const before = await Program.findById(req.params.id).lean();
+  if (!before) throw notFound("Program");
+  const p = await Program.findOneAndUpdate(
+    { _id: req.params.id, ...(body.sanctioned !== undefined && { outstanding: { $lte: body.sanctioned } }) },
+    { $set: body, $inc: { version: 1 } },
+    { returnDocument: "after" },
+  );
+  if (!p) throw conflict("A limit cannot be set below what is already outstanding", "BELOW_OUTSTANDING");
+  await audit(req, "program.update", String(p._id), { sanctioned: before.sanctioned, maxTenureDays: before.maxTenureDays, baseRate: before.baseRate }, body);
+  res.json(p);
+});
+
 adminRouter.get("/programs", async (req, res) => {
   const filter: Record<string, unknown> = {};
   if (req.actor.role === "SUPPLIER") filter.supplierId = req.actor.entityId;
@@ -203,4 +227,48 @@ adminRouter.get("/notifications/unread", async (req, res) => {
 adminRouter.post("/notifications/read", async (req, res) => {
   await User.updateOne({ _id: req.actor.id }, { notificationsSeenAt: new Date() });
   res.json({ ok: true });
+});
+
+// companies with their KYC state and how much they are used; account and PAN numbers are masked
+adminRouter.get("/master-data", async (req, res) => {
+  check(req, "masterdata:read", {});
+  const [entities, programs, invoices] = await Promise.all([
+    Entity.find().sort({ kind: 1, legalName: 1 }).lean(),
+    Program.aggregate([{ $facet: { s: [{ $group: { _id: "$supplierId", n: { $sum: 1 } } }], b: [{ $group: { _id: "$buyerId", n: { $sum: 1 } } }] } }]),
+    Invoice.aggregate([{ $facet: { s: [{ $group: { _id: "$supplierId", n: { $sum: 1 } } }], b: [{ $group: { _id: "$buyerId", n: { $sum: 1 } } }] } }]),
+  ]);
+  const count = (f: any, e: any) => (f[0][e.kind === "SUPPLIER" ? "s" : "b"].find((x: any) => String(x._id) === String(e._id))?.n ?? 0);
+  res.json(entities.map((e: any) => ({
+    id: e._id, kind: e.kind, legalName: e.legalName, rating: e.rating, kycStatus: e.kycStatus, kycRemarks: e.kycRemarks,
+    gstin: e.gstin, pan: mask(e.pan), bankAccount: e.bankAccount ? mask(e.bankAccount) : null,
+    contactName: e.contactName ?? null, contactEmail: e.contactEmail ?? null, vintageMonths: e.vintageMonths,
+    programs: count(programs, e), invoices: count(invoices, e),
+  })));
+});
+
+// what the platform is running with (no secrets) and what is waiting for attention
+adminRouter.get("/system", async (req, res) => {
+  check(req, "user:manage", {});
+  const [users, active, invoices, overdue, openExceptions, lastCheck, lastAccrual] = await Promise.all([
+    User.countDocuments(), User.countDocuments({ active: true }), Invoice.countDocuments(),
+    Invoice.countDocuments({ status: "OVERDUE" }), ExceptionItem.countDocuments({ status: "OPEN" }),
+    AuditLog.findOne({ action: "system.overdue-check" }).sort({ createdAt: -1 }).lean(),
+    AccrualRun.findOne().sort({ date: -1 }).lean(),
+  ]);
+  res.json({
+    environment: config.env, node: process.version, uptimeSeconds: Math.round(process.uptime()),
+    database: mongoose.connection.readyState === 1 ? "connected" : "down",
+    demoDataOnFirstStart: config.seedOnEmpty, loginAttemptsBeforeBlock: 10, loginBlockMinutes: 15,
+    users, activeUsers: active, invoices, overdueInvoices: overdue, openExceptions,
+    lastOverdueCheck: lastCheck ? { at: lastCheck.createdAt, moved: (lastCheck.after as any)?.moved ?? 0 } : null,
+    lastAccrual: lastAccrual ? { date: lastAccrual.date, count: lastAccrual.count } : null,
+  });
+});
+
+// moves invoices past their due date to overdue, the same job a schedule would run
+adminRouter.post("/system/overdue-check", async (req, res) => {
+  check(req, "user:manage", {});
+  const moved = await markOverdue();
+  await audit(req, "system.overdue-check", "system", null, { moved });
+  res.json({ moved });
 });

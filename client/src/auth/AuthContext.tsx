@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { http, setUnauthorizedHandler, tokenStore } from '../api/http'
+import { ApiError, http, setUnauthorizedHandler, tokenStore } from '../api/http'
 import { sectionLevel } from '../lib/access'
 import type { Level, Role } from '../lib/permissions'
 import { ROLE_KEY, type ServerRole } from '../lib/serverRoles'
@@ -54,7 +54,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // restore the session and permissions after a reload
     http<ApiUser & { permissions: string[] }>('/auth/me')
       .then((me) => setUser(toUser(me, me.permissions)))
-      .catch(drop)
+      // only an expired or refused session ends the sign-in; a busy server or a dropped connection should not
+      .catch((e) => { if (e instanceof ApiError && e.status === 401) drop() })
       .finally(() => setReady(true))
   }, [drop])
 
