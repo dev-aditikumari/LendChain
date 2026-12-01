@@ -22,9 +22,15 @@ import Notifications from './pages/Notifications'
 import Onboarding from './pages/Onboarding'
 import Payables from './pages/Payables'
 import PeriodClose from './pages/PeriodClose'
+import Decisions from './pages/Decisions'
+import Limits from './pages/Limits'
+import MasterData from './pages/MasterData'
+import RepaymentHistory from './pages/RepaymentHistory'
+import Settings from './pages/Settings'
+import Settlements from './pages/Settlements'
+import TaxGst from './pages/TaxGst'
 import FollowUps from './pages/FollowUps'
 import Overdue from './pages/Overdue'
-import Placeholder from './pages/Placeholder'
 import PortfolioOverview from './pages/PortfolioOverview'
 import PayoutMonitor from './pages/PayoutMonitor'
 import PricingGrid from './pages/PricingGrid'
@@ -91,7 +97,15 @@ export default function App() {
         <Route path="/users" element={g('Users and roles', <UsersRoles />)} />
         <Route path="/access" element={g('Users and roles', <AccessMap />)} />
         <Route path="/audit" element={g('Audit log', <AuditLog />)} />
-        <Route path="/p/:slug" element={<Placeholder />} />
+        <Route path="/repayment-history" element={g('Invoices', <RepaymentHistory />)} />
+        <Route path="/decisions" element={g('Approvals', <Decisions view="recommendations" />)} />
+        <Route path="/approved" element={g('Approvals', <Decisions view="approved" />)} />
+        <Route path="/rejected" element={g('Approvals', <Decisions view="rejected" />)} />
+        <Route path="/limits" element={g('Dashboard', <Limits />)} />
+        <Route path="/master-data" element={g('Invoices', <MasterData />)} />
+        <Route path="/settlements" element={g('Disbursement', <Settlements />)} />
+        <Route path="/tax-gst" element={g('Ledger', <TaxGst />)} />
+        <Route path="/settings" element={g('Users and roles', <Settings />)} />
       </Route>
       <Route path="*" element={<Navigate to={user ? HOME[user.role] : '/login'} replace />} />
     </Routes>

@@ -84,6 +84,7 @@ export function messageFor(err: unknown): string {
   if (err instanceof ApiError) {
     if (err.code && CODE_MESSAGE[err.code]) return CODE_MESSAGE[err.code]
     if (err.status === 403) return 'You are not allowed to do that.'
+    if (err.status === 429 && !err.code) return 'Too many requests. Wait a minute and try again.'
   }
   return err instanceof Error ? err.message : 'Something went wrong.'
 }

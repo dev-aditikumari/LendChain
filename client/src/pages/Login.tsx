@@ -7,10 +7,11 @@ import Logo from '../components/Logo'
 import { messageFor } from '../api/http'
 import { HOME, ROLES, ROLE_LABEL, type Role } from '../lib/permissions'
 
-const STATS = [
-  { value: '₹84 Cr', label: 'financed this year' },
-  { value: '3.2 days', label: 'average to disburse' },
-  { value: '0.4%', label: 'overdue rate' },
+// how the product works, not made-up numbers
+const FACTS = [
+  { value: '2 people', label: 'agree before money moves' },
+  { value: '10 roles', label: 'each with their own screens' },
+  { value: '1 ledger', label: 'nothing is ever rubbed out' },
 ]
 
 // the demo password is public on purpose, so visitors can sign in without hunting for it
@@ -68,7 +69,7 @@ export default function Login() {
             Suppliers get paid early against confirmed invoices. Buyers keep their payment terms.
           </p>
           <div className="mt-8 grid max-w-[520px] grid-cols-3 gap-3">
-            {STATS.map((s) => (
+            {FACTS.map((s) => (
               <div key={s.label} className="rounded-2xl border border-white/20 bg-white/10 p-3.5 backdrop-blur">
                 <p className="font-display m-0 text-[22px] font-extrabold">{s.value}</p>
                 <p className="m-0 text-xs text-white/85">{s.label}</p>

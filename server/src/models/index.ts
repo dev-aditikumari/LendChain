@@ -204,7 +204,7 @@ export const StatementLine = mongoose.model("StatementLine", new Schema({
 }, opts));
 
 export const Repayment = mongoose.model("Repayment", new Schema({
-  invoiceId: { type: Schema.Types.ObjectId, index: true },
+  invoiceId: { type: Schema.Types.ObjectId, ref: "Invoice", index: true },
   amount: Number,
   utr: { type: String, required: true },
   allocation: Schema.Types.Mixed,

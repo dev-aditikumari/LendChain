@@ -80,13 +80,16 @@ async function main() {
   const buyerId = tata.buyerId as string;
   expect("supplier sees their programs", programs.body.length > 0 && programs.body.every((p: any) => p.buyerName !== undefined));
 
+  // the demo data already has invoices using this program, so the limit is compared with what it was before
+  const before = (await call(t.supplier, "GET", `/programs/${tata._id}/limit`)).body.outstanding as number;
+
   // normal invoice, draft to repaid
   const id = await toDisbursed(t, buyerId, "E2E-1", new Date(Date.now() - DAY), new Date(Date.now() + 45 * DAY));
   const dues = await call(t.buyer, "GET", `/repayments/dues/${id}`);
   const rep = await call(t.buyer, "POST", "/repayments", { invoiceId: id, amount: dues.body.principal, utr: "UTR-E2E-0001" });
   expect("buyer repays in full, invoice is REPAID", rep.status === 201 && rep.body.invoiceStatus === "REPAID", JSON.stringify(rep.body));
-  const limit = await call(t.supplier, "GET", `/programs/${programs.body[0]._id}/limit`);
-  expect("limit is released after repayment", limit.body.outstanding === 0, JSON.stringify(limit.body));
+  const limit = await call(t.supplier, "GET", `/programs/${tata._id}/limit`);
+  expect("limit is released after repayment", limit.body.outstanding === before, JSON.stringify(limit.body));
 
   // an invoice that runs past its due date
   const id2 = await toDisbursed(t, buyerId, "E2E-2", new Date(Date.now() - 60 * DAY), new Date(Date.now() - 10 * DAY));
