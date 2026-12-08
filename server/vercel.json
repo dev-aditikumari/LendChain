@@ -1,0 +1,6 @@
+{
+  "buildCommand": "npm run build",
+  "rewrites": [{ "source": "/(.*)", "destination": "/api" }],
+  "functions": { "api/index.js": { "maxDuration": 60, "includeFiles": "dist/**" } },
+  "crons": [{ "path": "/cron/daily", "schedule": "30 1 * * *" }]
+}

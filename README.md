@@ -174,7 +174,7 @@ These menu items open a "coming soon" page: Repayments (buyer), Decisions, Appro
 
 ## Deploy
 
-The API and the client deploy separately: MongoDB Atlas for the database, Render or Railway for the API, Vercel or Netlify for the web app. Nothing below needs a paid plan. The values are what the app needs; the hosts' dashboards change their wording from time to time.
+The API and the client deploy separately: MongoDB Atlas for the database, Render or Railway for the API, Vercel or Netlify for the web app. The API can also run on Vercel as a function (section 2b). Nothing below needs a paid plan. The values are what the app needs; the hosts' dashboards change their wording from time to time.
 
 ### Environment variables
 
@@ -186,9 +186,10 @@ API (`server/.env.example` lists them all with comments):
 | `MONGO_URI` | yes | Atlas connection string, for example `mongodb+srv://<user>:<password>@<cluster>.mongodb.net/lendchain?retryWrites=true&w=majority` |
 | `JWT_SECRET` | yes | at least 32 random characters, from `openssl rand -hex 32` |
 | `BANK_WEBHOOK_SECRET` | yes | at least 16 random characters, from `openssl rand -hex 16` |
-| `CLIENT_URL` | yes | the web app's address, for example `https://lendchain.vercel.app`. Several can be separated by commas. No wildcard, no trailing slash, https |
+| `CLIENT_URL` | yes | the web app's address, for example `https://lendchain-app.vercel.app`. Several can be separated by commas. No wildcard, no trailing slash, https |
 | `DEMO_PASSWORD` | when `SEED_ON_EMPTY` is on | password for the demo users, at least 8 characters |
 | `SEED_ON_EMPTY` | no | `true` (default) loads the demo data when the database has no users. Set `false` for an empty database |
+| `CRON_SECRET` | only on Vercel | at least 16 random characters. A scheduler calls `GET /cron/daily` with it; without it the route is off |
 | `PORT` | no | the host sets it |
 | `TRUST_PROXY` | no | number of proxies in front of the API, default `1` in production |
 
@@ -222,6 +223,28 @@ Client:
 
 On first start with an empty database the API loads the demo users and data and logs `demo data: seeded`. Later starts log `demo data: users-exist` and leave the data alone. Run one instance: the demo load is guarded against two instances starting together, but the scheduled jobs are written for a single process.
 
+### 2b. API on Vercel
+
+Create a second Vercel project from the same repository, with these settings:
+
+| Setting | Value |
+|---|---|
+| Root directory | `server` |
+| Framework preset | Other |
+| Build command | `npm run build` (from `server/vercel.json`) |
+| Environment | the API variables above, plus `CRON_SECRET`, with `SEED_ON_EMPTY` set to `false` |
+
+`server/api/index.js` is the function. It loads the compiled server, keeps one database connection while the instance is warm, and `vercel.json` sends every path to it. A Vercel cron entry calls `/cron/daily` once a day at 01:30 UTC; that route moves late invoices to overdue and accrues the day's interest, and running it twice changes nothing.
+
+Load the demo data once from your machine, because a function should not spend its first request seeding:
+
+```
+cd server
+MONGO_URI="<your Atlas string>" DEMO_PASSWORD="<the demo password>" npm run reset-demo -- --yes
+```
+
+To check the Vercel entry point without deploying, run `npm run build` and then `npm run check:serverless` in `server`. It starts the built function against a temporary database in production mode and checks health, sign-in, CORS and the cron route.
+
 ### 3. Client on Vercel (or Netlify)
 
 | Setting | Vercel | Netlify |
@@ -253,7 +276,8 @@ Without `--yes` it only says which database it would wipe and stops.
 ### Things to know
 
 - Free hosts put an idle API to sleep. The overdue and accrual jobs run inside the API process, so they only run while it is awake. Accruals can be run for any finished day from the Accruals screen, and running a day twice posts nothing, so a missed day is easy to make up.
-- Sign-in attempts are limited to 10 failures per 15 minutes per address, on top of the five-failure account lock.
+- Sign-in attempts are limited to 10 failures per 15 minutes per address, on top of the five-failure account lock. On Vercel each running instance keeps its own count, so the limit is looser there.
+- On Vercel the first request after a quiet spell is slower while the function starts and connects to the database.
 - The bank in this project is a mock. `BANK_WEBHOOK_SECRET` signs calls to `POST /webhooks/bank`; a real bank integration would need its own signing scheme.
 - Running the built API on your machine: `cd server && npm run build`, then set the production variables and run `npm start`.
 
