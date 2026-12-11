@@ -16,6 +16,7 @@ import { ruleSetRouter } from "./modules/rules-engine/routes";
 import { ledgerRouter } from "./modules/ledger/routes";
 import { operationsRouter } from "./modules/operations/routes";
 import { webhookRouter } from "./modules/operations/webhooks";
+import { cronRouter } from "./modules/system/cron";
 import { collectionsRouter } from "./modules/collections/routes";
 import { reportsRouter } from "./modules/reports/routes";
 import { portfolioRouter } from "./modules/portfolio/routes";
@@ -76,6 +77,8 @@ export function createApp(options: AppOptions = {}) {
     }
     res.status(db ? 200 : 503).json({ ok: db, db: db ? "up" : "down", uptime: Math.round(process.uptime()) });
   });
+  // before the routers mounted at "/", which all require a signed-in user; this one checks its own secret
+  app.use("/cron", cronRouter);
   app.use("/auth", authRouter);
   app.use("/invoices", invoiceRouter);
   app.use("/approvals", creditRouter);

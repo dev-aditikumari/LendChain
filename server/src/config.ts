@@ -15,6 +15,8 @@ export interface Config {
   trustProxy: number;
   seedOnEmpty: boolean;
   demoPassword: string | undefined;
+  // lets a host's scheduler call /cron/daily; the route is off when this is empty
+  cronSecret: string;
 }
 
 // development values, used only outside production
@@ -66,6 +68,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
 
   // the public default password is only ever used on a local, throwaway database
   const hosted = isProduction || mongoUri.startsWith("mongodb+srv");
+  const cronSecret = env.CRON_SECRET ?? "";
+  if (cronSecret && cronSecret.length < 16) need("CRON_SECRET", "at least 16 characters when set");
+
   const seedOnEmpty = flag(env.SEED_ON_EMPTY, true);
   const demoPassword = env.DEMO_PASSWORD || (hosted ? undefined : DEV_DEMO_PASSWORD);
   if (hosted && seedOnEmpty && (!demoPassword || demoPassword.length < 8)) {
@@ -92,6 +97,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     trustProxy: proxy,
     seedOnEmpty,
     demoPassword,
+    cronSecret,
   };
 }
 

@@ -1,0 +1,23 @@
+{
+  "framework": null,
+  "installCommand": "npm install --include=dev",
+  "buildCommand": "npm run build",
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/api"
+    }
+  ],
+  "functions": {
+    "api/index.mjs": {
+      "maxDuration": 60,
+      "includeFiles": "dist/**"
+    }
+  },
+  "crons": [
+    {
+      "path": "/cron/daily",
+      "schedule": "30 1 * * *"
+    }
+  ]
+}
