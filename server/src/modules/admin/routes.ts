@@ -39,6 +39,24 @@ adminRouter.patch("/entities/:id/kyc", async (req, res) => {
   res.json(e);
 });
 
+// a supplier's payout account. Changing it puts the company back under KYC review, and a payout
+// is not released until someone on the analyst side verifies it again
+adminRouter.patch("/entities/:id/bank", async (req, res) => {
+  const { bankAccount } = z.object({ bankAccount: z.string().regex(/^\d{9,18}$/, "Account number must be 9 to 18 digits") }).parse(req.body);
+  check(req, "entity:bank", {});
+  const e = await Entity.findById(req.params.id);
+  if (!e) throw notFound("Entity");
+  if (e.kind !== "SUPPLIER") throw badRequest("Only suppliers receive payouts");
+  if (e.bankAccount === bankAccount) throw badRequest("That is already the account on file");
+  const before = e.bankAccount ? mask(e.bankAccount) : null;
+  e.bankAccount = bankAccount;
+  e.kycStatus = "UNDER_REVIEW";
+  e.kycRemarks = "Bank account changed; needs a fresh check before the next payout";
+  await e.save();
+  await audit(req, "entity.bank", String(e._id), { bankAccount: before }, { bankAccount: mask(bankAccount) });
+  res.json({ id: e._id, bankAccount: mask(bankAccount), kycStatus: e.kycStatus });
+});
+
 adminRouter.get("/entities/mine", async (req, res) => {
   const e = req.actor.entityId ? await Entity.findById(req.actor.entityId).lean() : null;
   if (!e) throw notFound("Entity");

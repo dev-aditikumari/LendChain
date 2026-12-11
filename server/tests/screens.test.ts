@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import request from "supertest";
 import { app, as, disburse, newInvoice, resetDb, seedWorld, startDb, stopDb, toApproved } from "./helpers";
-import { AuditLog, Invoice, Program } from "../src/models";
+import { AuditLog, Entity, Invoice, Program } from "../src/models";
 
 let w: Awaited<ReturnType<typeof seedWorld>>;
 
@@ -148,5 +148,48 @@ describe("master data, system and reports", () => {
     expect(r.body.rows[0].gstOnFees).toBe(Math.round(r.body.rows[0].fees * 0.18));
     expect(r.body.totals.fees).toBe(r.body.rows[0].fees);
     expect((await request(app).get("/reports/tax").set(as(w.tokens.supplier))).status).toBe(403);
+  });
+});
+
+describe("changing a supplier's bank account", () => {
+  const bank = (token: string, id: unknown, bankAccount: string) =>
+    request(app).patch(`/entities/${id}/bank`).set(as(token)).send({ bankAccount });
+
+  it("is for operations only, and the account number must be digits", async () => {
+    expect((await bank(w.tokens.supplier, w.supplier._id, "123456789012")).status).toBe(403);
+    expect((await bank(w.tokens.analyst, w.supplier._id, "123456789012")).status).toBe(403);
+    expect((await bank(w.tokens.ops, w.supplier._id, "12AB")).status).toBe(400);
+    expect((await bank(w.tokens.ops, w.buyer._id, "123456789012")).status).toBe(400);
+  });
+
+  it("masks the account, audits the change and puts the supplier back under review", async () => {
+    const r = await bank(w.tokens.ops, w.supplier._id, "123456789012");
+    expect(r.status).toBe(200);
+    expect(r.body.bankAccount).toBe("12********12");
+    expect(r.body.kycStatus).toBe("UNDER_REVIEW");
+    expect(JSON.stringify(await AuditLog.find({ action: "entity.bank" }).lean())).not.toContain("123456789012");
+    expect((await bank(w.tokens.ops, w.supplier._id, "123456789012")).status).toBe(400);
+  });
+
+  it("holds a payout until the supplier is verified again, then lets it through", async () => {
+    const { id } = await toApproved(w, "B-1");
+    expect((await bank(w.tokens.ops, w.supplier._id, "123456789012")).status).toBe(200);
+    const held = await disburse(w, id, "k-b1");
+    expect(held.authorise.status).toBe(409);
+    expect(held.authorise.body.code).toBe("KYC_NOT_VERIFIED");
+    expect((await request(app).patch(`/entities/${w.supplier._id}/kyc`).set(as(w.tokens.analyst)).send({ status: "VERIFIED" })).status).toBe(200);
+    const paid = await request(app).post(`/disbursements/${held.init.body.disbursement._id}/authorise`).set(as(w.tokens.finance2)).set("Idempotency-Key", "k-b1-again");
+    expect(paid.status).toBe(201);
+  });
+
+  it("lets a payout that the bank refused go out after the account is corrected", async () => {
+    await Entity.updateOne({ _id: w.supplier._id }, { $set: { bankAccount: "60200345670000" } });
+    const { id } = await toApproved(w, "B-2");
+    const refused = await disburse(w, id, "k-b2");
+    expect(refused.authorise.status).toBe(502);
+    expect((await bank(w.tokens.ops, w.supplier._id, "50100234567891")).status).toBe(200);
+    await request(app).patch(`/entities/${w.supplier._id}/kyc`).set(as(w.tokens.analyst)).send({ status: "VERIFIED" });
+    const again = await disburse(w, id, "k-b2-retry");
+    expect(again.authorise.status).toBe(201);
   });
 });

@@ -73,7 +73,7 @@ export default function Disbursements() {
                     render: (r) => (
                       <span>
                         <StatusPill>{STATUS[r.status]}</StatusPill>
-                        {r.failureReason && <span className="mt-1 block text-xs text-muted">{r.failureReason}</span>}
+                        {r.failureReason && <span className="mt-1 block text-xs text-muted">{r.failureReason}. Operations can correct the supplier's account on Master data; once it is verified again, queue the invoice here once more.</span>}
                         {r.status === 'SUCCESS' && r.reference && <span className="mt-1 block text-xs text-muted">{r.reference}</span>}
                       </span>
                     ),

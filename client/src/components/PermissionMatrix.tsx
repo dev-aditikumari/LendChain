@@ -11,7 +11,7 @@ interface Props {
 export default function PermissionMatrix({ title, rowLabel, data }: Props) {
   return (
     <Card title={title} flush className="overflow-hidden">
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full min-w-[720px] border-collapse">
           <thead>
             <tr className="bg-th-bg">

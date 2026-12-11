@@ -20,7 +20,7 @@ interface Props<T> {
 export default function DataTable<T extends object>({ title, columns, rows, action, rowKey, empty }: Props<T>) {
   return (
     <Card title={title} action={action} flush className="overflow-hidden">
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full min-w-[560px] border-collapse text-[15px]">
           <thead>
             <tr className="bg-th-bg">

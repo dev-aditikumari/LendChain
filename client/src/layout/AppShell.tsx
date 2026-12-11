@@ -89,7 +89,7 @@ export default function AppShell() {
             )}
           </NavLink>}
         </div>
-        <main className="grid gap-4 px-4 py-[22px] sm:px-8">
+        <main className="grid grid-cols-[minmax(0,1fr)] gap-4 px-4 py-[22px] sm:px-8">
           <Outlet />
         </main>
       </div>
