@@ -234,7 +234,7 @@ Create a second Vercel project from the same repository, with these settings:
 | Build command | `npm run build` (from `server/vercel.json`) |
 | Environment | the API variables above, plus `CRON_SECRET`, with `SEED_ON_EMPTY` set to `false` |
 
-`server/api/index.js` is the function. It loads the compiled server, keeps one database connection while the instance is warm, and `vercel.json` sends every path to it. A Vercel cron entry calls `/cron/daily` once a day at 01:30 UTC; that route moves late invoices to overdue and accrues the day's interest, and running it twice changes nothing.
+`server/api/index.mjs` is the function. It loads the compiled server, keeps one database connection while the instance is warm, and `vercel.json` sends every path to it. A Vercel cron entry calls `/cron/daily` once a day at 01:30 UTC; that route moves late invoices to overdue and accrues the day's interest, and running it twice changes nothing.
 
 Load the demo data once from your machine, because a function should not spend its first request seeding:
 

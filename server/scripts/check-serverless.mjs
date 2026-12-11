@@ -1,4 +1,4 @@
-// Runs the built Vercel entry (api/index.js) in production mode against a temporary database and
+// Runs the built Vercel entry (api/index.mjs) in production mode against a temporary database and
 // checks health, sign-in, CORS and the cron route. Run `npm run build` first.
 import http from "node:http";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
@@ -8,7 +8,7 @@ Object.assign(process.env, {
   NODE_ENV: "production", MONGO_URI: repl.getUri(), JWT_SECRET: rnd(), BANK_WEBHOOK_SECRET: rnd(),
   CLIENT_URL: "https://lendchain-app.vercel.app", DEMO_PASSWORD: "Demo@1234", CRON_SECRET: rnd(),
 });
-const { default: handler } = await import("../api/index.js");
+const { default: handler } = await import("../api/index.mjs");
 const server = http.createServer(handler).listen(5055);
 const base = "http://localhost:5055";
 const j = async (path, init) => { const r = await fetch(base + path, init); return [r.status, await r.text().then((t) => t.slice(0, 120))]; };
