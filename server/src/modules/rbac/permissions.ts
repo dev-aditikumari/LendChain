@@ -9,7 +9,7 @@ export type Permission =
   | "disbursement:initiate" | "disbursement:authorise" | "disbursement:read"
   | "repayment:create" | "repayment:record"
   | "collections:read" | "collections:write" | "portfolio:read" | "masterdata:read" | "rule:propose" | "rule:publish" | "program:manage"
-  | "entity:verify" | "user:manage" | "audit:read" | "ledger:read"
+  | "entity:verify" | "entity:bank" | "user:manage" | "audit:read" | "ledger:read"
   | "reconciliation:read" | "reconciliation:upload" | "exception:resolve" | "journal:post" | "period:close";
 
 export const ROLES: Role[] = [
@@ -28,7 +28,7 @@ export const rolePermissions: Record<Role, Permission[]> = {
   ],
   OPERATIONS: [
     "invoice:read", "exception:resolve", "disbursement:read", "ledger:read",
-    "reconciliation:read", "reconciliation:upload", "audit:read", "masterdata:read",
+    "reconciliation:read", "reconciliation:upload", "audit:read", "masterdata:read", "entity:bank",
   ],
   ACCOUNTS: ["ledger:read", "disbursement:read", "reconciliation:read", "journal:post", "period:close"],
   COLLECTIONS: ["invoice:read", "collections:read", "collections:write", "repayment:record", "ledger:read", "audit:read"],

@@ -24,7 +24,7 @@ function View({ rs }: { rs: RuleSet }) {
   return (
     <Grid>
       <Card title="Rate (% a year)" flush className="overflow-hidden">
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full border-collapse">
             <thead>
               <tr className="bg-th-bg">

@@ -104,7 +104,7 @@ Taken from the running app with the demo data. Each screen is shown for the role
 ![Portfolio overview](docs/screenshots/24-portfolio-overview.jpg)
 ![Users and roles](docs/screenshots/25-users-and-roles.jpg)
 
-**Limits, master data and reports.** Approvers see their own limit and which invoices sit above it, and Risk Admins can change a program's limit (never below what is already lent). Operations sees the supplier and buyer records with PAN and bank numbers masked. Accounts sees which payouts and repayments are still waiting for a bank statement, and fees with the GST on them by month. Admins see how the platform is running and can run the overdue check by hand.
+**Limits, master data and reports.** Approvers see their own limit and which invoices sit above it, and Risk Admins can change a program's limit (never below what is already lent). Operations sees the supplier and buyer records with PAN and bank numbers masked, and can change a supplier's bank account there. Doing so puts the supplier back under KYC review: an analyst has to verify it again before any payout to that supplier is released, which is how a payout the bank refused gets fixed and sent. Accounts sees which payouts and repayments are still waiting for a bank statement, and fees with the GST on them by month. Admins see how the platform is running and can run the overdue check by hand.
 
 ![Limits](docs/screenshots/30-limits.jpg)
 ![Master data](docs/screenshots/31-master-data.jpg)
@@ -169,8 +169,6 @@ Demo logins (password `Demo@1234`). The server has no second sign-in step yet.
 | Admin | `admin@lendchain.test` |
 
 Menus, routes and buttons follow the permission list the server returns at login. `src/lib/access.ts` holds the one small mapping from permission keys to the sections a role sees in full or read-only. These checks only change what the UI shows. They are not security: the server must enforce every permission and every maker-checker rule itself, whatever the client hides.
-
-These menu items open a "coming soon" page: Repayments (buyer), Decisions, Approved, Rejected, Limits, Master data, Settlements, Tax & GST, Follow-ups, Overdue and Settings.
 
 ## Deploy
 

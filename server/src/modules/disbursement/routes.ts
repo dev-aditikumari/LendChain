@@ -99,6 +99,9 @@ disbursementRouter.post("/:id/authorise", async (req, res) => {
 
       // the transfer is sent before anything is committed; a refusal aborts the transaction
       const supplier = await Entity.findById(inv.supplierId).session(session).lean();
+      if (supplier && ["UNDER_REVIEW", "REJECTED"].includes(supplier.kycStatus ?? "")) {
+        throw conflict("The supplier's KYC needs to be verified again before this payout", "KYC_NOT_VERIFIED");
+      }
       const sent = await rail.send({ disbursementId: String(d._id), amount: net, account: supplier?.bankAccount });
       if (!sent.ok) throw new RailFailure(sent.reason);
 
